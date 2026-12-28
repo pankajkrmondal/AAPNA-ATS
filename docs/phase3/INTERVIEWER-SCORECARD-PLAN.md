@@ -81,7 +81,7 @@ therefore unsafe on its own.** The scorecard must be gated on a positive
 | **Dispatch idempotency** | Manual button **and** the sweep converge on one status transition; the scorecard link is dispatched **exactly once** (`scorecard_dispatched_at` guard). |
 | **Token** | DB-stored one-time token per recipient (UUID + `expires_at` + `used_at` + submitter tracking), mirroring `rpa_email_tracking.tracking_token`. |
 | **Round coverage** | Architect for all rounds (tech1–3, hr_round, ceo, client). Works now for `tech1`/`tech2` (the only currently-schedulable stages); others activate as scheduling is extended. |
-| **Skills** | Flexible skill rows — one scorecard → many skill-rating rows. UI renders **one** skill now; schema grows to N with zero migration. |
+| **Skills** | Flexible skill rows — one scorecard → many skill-rating rows. The form shows Skills 1–3 (required) and up to 5 (since 28 Dec 2026; it first shipped with one). |
 
 ---
 
@@ -273,8 +273,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_scorecard_live_recipient
   ON rpa_interview_scorecard (schedule_id, recipient_email) WHERE status <> 'expired';
 ```
 
-**`rpa_interview_scorecard_skill`** — flexible skill rows (renders one today,
-Skill 4/5 later with no migration):
+**`rpa_interview_scorecard_skill`** — flexible skill rows (3 required, up to 5
+since 28 Dec 2026):
 
 ```sql
 CREATE TABLE IF NOT EXISTS rpa_interview_scorecard_skill (
@@ -419,8 +419,8 @@ Route `/scorecard/:token` in
 [frontend/src/App.jsx](../../frontend/src/App.jsx), **public** and wrapped in
 `<ForceLight>` (the exact pattern already used for `/mrf/:id/approve`). It **opens
 on the gate question** — *"Did the interview take place?"*:
-- **Yes, we met** → reveals the scorecard card: **one** Skill row (star rating +
-  remark, array-shaped for future N), Communication / Attitude / Final rating /
+- **Yes, we met** → reveals the scorecard card: Skills 1–3, up to 5 (name, star rating +
+  remark; one row until 28 Dec 2026), Communication / Attitude / Final rating /
   Status (Approve·Hold·Reject) / comments / recording link (lifted from the
   prototype modal
   [CandidatePipelinePrototype.jsx ~2115](../../frontend/src/pages/CandidatePipelinePrototype.jsx#L2115)).

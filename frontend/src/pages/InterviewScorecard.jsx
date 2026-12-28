@@ -11,12 +11,25 @@ import { useParams } from 'react-router-dom';
 import {
   Card, Button, Typography, Alert, Spin, Rate, Input, Radio, Space, Result, Divider, App,
 } from 'antd';
-import { WarningOutlined } from '@ant-design/icons';
+import { DeleteOutlined, PlusOutlined, WarningOutlined } from '@ant-design/icons';
 import scorecardService from '../services/scorecardService';
 import PublicPageShell, { BRAND } from '../components/common/PublicPageShell';
 
 const { Text, Paragraph } = Typography;
 const { TextArea } = Input;
+
+// Skills 1-3 are required and 4-5 optional, as on the Interview Evaluation
+// Format this form replaced. The server enforces the same rule
+// (backend/src/utils/scorecardSkills.js).
+const REQUIRED_SKILLS = 3;
+const MAX_SKILLS = 5;
+const blankSkill = () => ({ label: '', rating: 0, remark: '' });
+/** Tops the rows up to the required three; new cards are seeded with only one. */
+const padSkills = (rows) => [
+  ...rows,
+  ...Array.from({ length: Math.max(0, REQUIRED_SKILLS - rows.length) }, blankSkill),
+];
+const isBlankSkill = (s) => !s.label.trim() && !s.rating && !s.remark.trim();
 
 export default function InterviewScorecard() {
   // App.useApp(), not the static `message`: static toasts render outside the
@@ -32,7 +45,7 @@ export default function InterviewScorecard() {
 
   // Gate + form state
   const [gate, setGate] = useState(null);       // null | 'held' — local echo before form shows
-  const [skills, setSkills] = useState([{ label: '', rating: 0, remark: '' }]);
+  const [skills, setSkills] = useState(() => padSkills([]));
   const [communication, setCommunication] = useState(0);
   const [attitude, setAttitude] = useState(0);
   const [finalRating, setFinalRating] = useState(0);
@@ -51,10 +64,10 @@ export default function InterviewScorecard() {
       // API envelope is { status, message, data: <viewModel> }; unwrap to the view model.
       const data = res?.data?.data ?? res?.data ?? res;
       setView(data);
-      // Seed the skill row from any pre-seeded skills on the card.
+      // Seed the skill rows from any pre-seeded skills on the card.
       const seeded = data?.card?.rpa_interview_scorecard_skill;
       if (Array.isArray(seeded) && seeded.length) {
-        setSkills(seeded.map((s) => ({ label: s.skill_label || '', rating: Number(s.rating) || 0, remark: s.remark || '' })));
+        setSkills(padSkills(seeded.map((s) => ({ label: s.skill_label || '', rating: Number(s.rating) || 0, remark: s.remark || '' }))));
       }
       if (data?.state === 'submitted') setDone('submitted');
     } catch (err) {
@@ -95,6 +108,15 @@ export default function InterviewScorecard() {
   };
 
   const submit = async () => {
+    if (!isHr) {
+      const missing = skills.findIndex((s, i) => (
+        (i < REQUIRED_SKILLS || !isBlankSkill(s)) && (!s.label.trim() || !s.rating)
+      ));
+      if (missing !== -1) {
+        message.warning(`Please add a name and rating for Skill ${missing + 1}.`);
+        return;
+      }
+    }
     if (!finalRating) {
       message.warning('Please give a final rating before submitting.');
       return;
@@ -105,7 +127,7 @@ export default function InterviewScorecard() {
       const payload = {
         // The HR round scores the conversation, not a skill matrix — its card
         // has no skill rows at all (per the Interview Evaluation Format).
-        skills: isHr ? [] : skills.filter((s) => s.label.trim()).map((s) => ({ label: s.label, rating: s.rating || null, remark: s.remark })),
+        skills: isHr ? [] : skills.filter((s) => !isBlankSkill(s)).map((s) => ({ label: s.label, rating: s.rating || null, remark: s.remark })),
         communication: communication || null,
         attitude: attitude || null,
         final_rating: finalRating || null,
@@ -124,6 +146,8 @@ export default function InterviewScorecard() {
   };
 
   const updateSkill = (i, patch) => setSkills((prev) => prev.map((s, idx) => (idx === i ? { ...s, ...patch } : s)));
+  const addSkill = () => setSkills((prev) => (prev.length < MAX_SKILLS ? [...prev, blankSkill()] : prev));
+  const removeSkill = (i) => setSkills((prev) => prev.filter((_, idx) => idx !== i));
 
   // ── Render states ──────────────────────────────────────────────────────
   if (loading) {
@@ -220,20 +244,29 @@ export default function InterviewScorecard() {
             {/* The technical card rates skills; the HR card doesn't have them. */}
             {!isHr && skills.map((s, i) => (
               <div key={i}>
-                <Text strong style={{ fontSize: 13 }}>Skill <Text type="danger">*</Text></Text>
+                <Text strong style={{ fontSize: 13 }}>
+                  Skill {i + 1} {i < REQUIRED_SKILLS ? <Text type="danger">*</Text> : <Text type="secondary">(optional)</Text>}
+                </Text>
+                {i >= REQUIRED_SKILLS && (
+                  <Button type="text" size="small" icon={<DeleteOutlined />} aria-label={`Remove Skill ${i + 1}`}
+                    onClick={() => removeSkill(i)} />
+                )}
                 <Space style={{ width: '100%', justifyContent: 'space-between', marginTop: 4 }} wrap>
                   <Input
-                    size="small" placeholder="Skill (e.g. React, SQL)…" value={s.label}
+                    size="small" maxLength={150} placeholder="Skill (e.g. React, SQL)…" value={s.label}
                     onChange={(e) => updateSkill(i, { label: e.target.value })} style={{ width: 180 }}
                   />
-                  <Space>
+                  <Space wrap>
                     <Rate allowHalf value={s.rating} onChange={(v) => updateSkill(i, { rating: v })} />
-                    <Input size="small" placeholder="Remark" value={s.remark}
+                    <Input size="small" maxLength={255} placeholder="Remark" value={s.remark}
                       onChange={(e) => updateSkill(i, { remark: e.target.value })} style={{ width: 150 }} />
                   </Space>
                 </Space>
               </div>
             ))}
+            {!isHr && skills.length < MAX_SKILLS && (
+              <Button type="dashed" size="small" icon={<PlusOutlined />} onClick={addSkill}>Add skill</Button>
+            )}
 
             {isHr && (
               <>

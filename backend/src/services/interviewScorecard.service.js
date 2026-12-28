@@ -27,6 +27,7 @@ import { notify, NOTIFICATION_TYPES } from './notification.service.js';
 import { renderInterviewTemplate } from './interviewEmailRender.js';
 import { INTERVIEW_EMAIL_TEMPLATE_NAMES } from './interviewEmailTemplates.js';
 import { fmtDateTimeIst } from '../utils/dateFormat.js';
+import { assertSkillsComplete } from '../utils/scorecardSkills.js';
 
 /** Days a scorecard link stays valid after it is emailed. */
 const TOKEN_TTL_DAYS = 7;
@@ -147,7 +148,7 @@ function serializeCard(row) {
  * Builds the initial skill rows. Seeds ONE blank row: the interviewer types the
  * skill name themselves on the card (we intentionally do NOT pre-fill it from
  * the MRF mandatory_skills, which can be placeholder text like "Same as JD").
- * The schema still supports multiple rows for future N-skill cards.
+ * The form tops this up to its three required rows, so one is enough here.
  */
 function initialSkillRows() {
   return [{ skill_label: '', rating: null, remark: null, sort_order: 0 }];
@@ -659,6 +660,9 @@ export async function submitScorecardByToken(token, payload = {}, { ip = null } 
   const normSkills = skills
     .filter((s) => (s?.label || '').trim())
     .map((s, i) => ({ skill_label: String(s.label).trim().slice(0, 150), rating: normalizeRating(s.rating), remark: (s.remark || '').trim().slice(0, 255) || null, sort_order: i }));
+
+  // Before the claim below, so a refused submit does not use up the link.
+  if (card.card_type !== 'hr') assertSkillsComplete(skills);
 
   // avg_score = mean of all provided numeric ratings (skills + the three fixed).
   const nums = [...normSkills.map((s) => s.rating), communication, attitude, finalRating].filter((n) => n !== null);

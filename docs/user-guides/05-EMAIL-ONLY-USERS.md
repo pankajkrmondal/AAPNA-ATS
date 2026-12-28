@@ -35,7 +35,7 @@ The recruiter can see the MRF's status and approval trail at any time.
 | **Interview Scheduled — Panel** (Outlook invite) | Accept it. It has the Teams link, date and time, and candidate's name and position. Reschedules and cancellations come the same way |
 | **Interview Reminder — Panel** | A reminder shortly before the interview |
 | **Did the (round) with (candidate) take place?** | Sent after the interview if Teams couldn't confirm it. Open the link: **Yes, we met — score now** takes you straight to the scorecard; **No — it didn't happen** records that. A scorecard is only requested for interviews that took place |
-| **Please score your round** (scorecard link) | Fill in the scorecard: ratings, comments, your recommendation. **Submit** within **7 days**; the link expires after that |
+| **Please score your round** (scorecard link) | Fill in the scorecard: ratings, comments, your recommendation. Except in the HR round, name and rate at least **three skills** (up to five). **Submit** within **7 days**; the link expires after that. Check your answers first: they cannot be changed after you submit |
 | **Reminder: your feedback** | Your scorecard is still waiting |
 | **Candidate pack** (from a recruiter, sometimes) | A download with the candidate's resume, reports and earlier scorecards, for an external interviewer. Delete it after **30 days**, as the pack asks |
 | **Recording link** (sometimes) | A private link to watch an interview recording. It expires after **14 days** and can be withdrawn |
