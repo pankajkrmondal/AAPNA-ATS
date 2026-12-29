@@ -343,8 +343,17 @@ const config = {
      * never get an SMS from local or staging. Empty = send no phone at all.
      */
     testPhone: env('ZEKO_TEST_PHONE', ''),
-    /** Base for Zeko interview management API calls (schedule/cancel/results/token). */
-    scheduleApiBase: env('ZEKO_SCHEDULE_API_BASE', 'https://interview-api.zeko.ai/api/v1'),
+    /**
+     * Base for Zeko's API-key (bearer) calls: token, schedule, cancel.
+     * Zeko API v2 (https://zeko.gitbook.io/docs). v1 is retired: a server env
+     * that still sets ZEKO_SCHEDULE_API_BASE to .../api/v1 must be updated too.
+     */
+    scheduleApiBase: env('ZEKO_SCHEDULE_API_BASE', 'https://interview-api.zeko.ai/api/v2'),
+    /**
+     * IANA timezone sent with every v2 schedule call (required by v2). Zeko uses
+     * it for the window it shows the candidate; the times themselves are UTC.
+     */
+    timezone: env('ZEKO_TIMEZONE', 'Asia/Kolkata'),
     /** Base for candidate-facing interview links. */
     interviewLinkBase: env('ZEKO_INTERVIEW_LINK_BASE', 'https://interview.zeko.ai/interview'),
     /**
