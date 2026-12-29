@@ -2874,7 +2874,8 @@ export async function scheduleInterview(shortlistId, zekoJobId, startTime, endTi
   // resolveRecipients() nor the sendGraphEmail guard can catch it. Outside
   // production the candidate address is substituted with the internal test
   // inbox, so no real candidate is ever invited from local or staging.
-  const zekoUrl = `${config.zeko.scheduleApiBase}/interview/${interviewId}/schedule`;
+  // Zeko API v2: the job and interview go in the body, not the path.
+  const zekoUrl = `${config.zeko.scheduleApiBase}/interview/schedule`;
   const zekoCandidateEmail = nonProdSafeCandidateEmail(shortlist.candidate_email, 'zeko:schedule');
   // Phone (N22): Zeko's own SMS reminders need it — this used to be sent blank.
   // First valid number on the CV, as +91XXXXXXXXXX. Same non-prod rule as the
@@ -2886,13 +2887,19 @@ export async function scheduleInterview(shortlistId, zekoJobId, startTime, endTi
   const candidatePhone = toIndianE164(cvForPhone?.ContactNumber);
   const zekoPhone = config.email.redirectInNonProd ? toIndianE164(config.zeko.testPhone) : candidatePhone;
   logger.info(`Zeko API: phone for shortlist ${shortlistId}: ${candidatePhone ? maskPhone(candidatePhone) : '(none on file)'}${config.email.redirectInNonProd ? ` -> non-prod ${zekoPhone ? maskPhone(zekoPhone) : '(none sent)'}` : ''}`);
+  // v2 body. interviewId is sent explicitly (not `stage`; v2 refuses both) so
+  // the booking lands on the same interview v1 used: the job's primary one.
   const zekoPayload = {
+    jobId: String(zekoJobId),
+    interviewId: String(interviewId),
     candidates: [
       {
         name: shortlist.candidate_name,
         email: zekoCandidateEmail,
-        phone: zekoPhone,
-        resumeLink: '',
+        // v2: phone is optional; omit it rather than send an empty value.
+        ...(zekoPhone ? { phone: zekoPhone } : {}),
+        // v2 types resumeLink as a nullable URI, so '' would fail validation.
+        resumeLink: null,
         metaData: {
           Id: shortlistId,
           name: job.title || '',
@@ -2902,6 +2909,7 @@ export async function scheduleInterview(shortlistId, zekoJobId, startTime, endTi
     ],
     startTime: startIso,
     endTime: endIso,
+    timezone: config.zeko.timezone,
   };
 
   logger.info(`Zeko API: Scheduling interview at Zeko for candidate ${shortlist.candidate_name}`);
@@ -2930,8 +2938,26 @@ export async function scheduleInterview(shortlistId, zekoJobId, startTime, endTi
 
   if (!zekoRes.ok) {
     const errorBody = await zekoRes.json().catch(() => ({}));
-    logger.error('Zeko Schedule API failed:', { status: zekoRes.statusText, body: errorBody });
+    logger.error('Zeko Schedule API failed:', { status: zekoRes.status, body: errorBody });
+    // v2 409: the job is unpublished or closed at Zeko (our synced status can lag).
+    if (zekoRes.status === 409) {
+      throw new AppError(
+        `Zeko refused the booking: ${errorBody?.message || 'the job is not published or is closed on Zeko'}. Check the job on Zeko and try again.`,
+        400
+      );
+    }
     throw new AppError('Unable to schedule with the interview platform right now. Please try again later.', 502);
+  }
+
+  // v2 answers 200 even when a candidate could not be booked: it lists them in
+  // data.failed. We send one candidate, so a failed entry means no booking.
+  const zekoBody = await zekoRes.json().catch(() => ({}));
+  const zekoFailed = (zekoBody?.data?.failed || []).find(
+    (f) => String(f?.email || '').trim().toLowerCase() === String(zekoCandidateEmail || '').trim().toLowerCase()
+  );
+  if (zekoFailed) {
+    logger.error('Zeko Schedule API did not book the candidate:', { shortlistId, reason: zekoFailed.reason });
+    throw new AppError(`Zeko could not schedule this candidate: ${zekoFailed.reason || 'no reason given'}.`, 502);
   }
 
   // Update pipeline status. Scoped to this round's row: a candidate can hold
@@ -3062,9 +3088,17 @@ export async function cancelInterview(pipelineId, reason, user) {
     pipeline.pipeline_id && pipeline.pipeline_id !== pipeline.zeko_job_id
       ? pipeline.pipeline_id
       : job?.primary_interview_id || pipeline.pipeline_id;
-  const zekoUrl = `${config.zeko.scheduleApiBase}/interview/${cancelInterviewId}/cancel-scheduled-candidates`;
+  // Zeko API v2: job and interview go in the body. A v2 404 ("No emails found
+  // in the schedule") stays best-effort, like every other non-2xx below.
+  const zekoUrl = `${config.zeko.scheduleApiBase}/interview/cancel-scheduled-candidates`;
   const zekoCandidateEmail = nonProdSafeCandidateEmail(pipeline.candidate_email, 'zeko:cancel');
   const zekoPayload = {
+    jobId: String(pipeline.zeko_job_id),
+    // Only a real interview id: the old placeholder (the job id) would be a v2
+    // 400 "Invalid Interview ID". Without one, Zeko uses the job's first stage.
+    ...(cancelInterviewId && cancelInterviewId !== pipeline.zeko_job_id
+      ? { interviewId: String(cancelInterviewId) }
+      : {}),
     candidateEmails: [zekoCandidateEmail],
   };
 

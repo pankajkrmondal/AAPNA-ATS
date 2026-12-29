@@ -150,6 +150,7 @@ async function mintZekoToken() {
     }),
   });
 
+  // v2 answers 201 Created on success (v1 answered 200); res.ok covers both.
   const body = await res.json().catch(() => ({}));
   if (!res.ok || !body?.success || !body?.data?.accessToken) {
     throw new Error(`Zeko token generation failed (${res.status}): ${JSON.stringify(body)}`);
@@ -183,15 +184,17 @@ async function mintZekoToken() {
 }
 
 /**
- * How Zeko /api/v1 answers a bearer token it will not accept. Only a MISSING
- * header gets a 401; a revoked, expired or tampered token gets a bare
- * HTTP 500 "Internal Server Error" (probed on staging, 29 Oct 2026). 403 is
- * kept in case Zeko starts using it.
+ * How Zeko answers a bearer token it will not accept. On v1 only a MISSING
+ * header got a 401; a revoked, expired or tampered token got a bare
+ * HTTP 500 "Internal Server Error" (probed on staging, 29 Oct 2026). v2
+ * documents 401 for a bad token; 500 is kept until v2 is probed the same way.
+ * Note v2 also uses 403 for "no access to this interview", which a re-mint
+ * cannot fix: that costs one wasted retry, nothing more.
  */
 const ZEKO_TOKEN_REFUSED = new Set([401, 403, 500]);
 
 /**
- * Run a bearer-authenticated Zeko /api/v1 call, re-minting the token once if
+ * Run a bearer-authenticated Zeko API (v2) call, re-minting the token once if
  * Zeko refuses it.
  *
  * The bearer counterpart of withDashboardCookie(). A token we hold as valid can
