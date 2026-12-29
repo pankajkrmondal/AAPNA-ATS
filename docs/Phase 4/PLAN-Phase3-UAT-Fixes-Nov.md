@@ -8,6 +8,11 @@
 
 **12 Nov update:** all of U01–U11 now goes to production together on **Mon 16 Nov** (staging Fri 13 Nov). This replaces the R1 and R2 dates below. The new chats (U02b, U06b, U10b, U03b, R16) are listed in [Walkthrough feedback (12 Nov)](#walkthrough-feedback-12-nov).
 
+**20 Nov status:**
+- All of U01–U11 and the follow-ups below are complete and in production (Harish, 20 Nov). They went live on 16 Nov, apart from F7 / F8, which were committed on 19 Nov in `ec7082c`.
+- The R16 Handoff and the sheet were updated on 20 Nov.
+- The leftover follow-ups A1–A6 and the open checks are now Phase 4 v3 Quick fixes (Week 5–6, [PLAN-Phase4-v3.md](PLAN-Phase4-v3.md) §4).
+
 **How the work runs:** **one feature per chat**.
 - Each chat reads [uat-fixes/00-CONVENTIONS.md](uat-fixes/00-CONVENTIONS.md), its own brief, and the Handoff of any brief it depends on.
 - The briefs hold the verified root causes and file:line references, so no chat needs to explore the code again.
@@ -87,12 +92,12 @@ _All three were answered on 12 Nov: see "Walkthrough feedback (12 Nov)" below._
 | F3 | U02b JD switch and placement on the Templates page; JD link sources | [U02b](uat-fixes/U02b-template-jd-switch-and-links.md) | ~7 | U02 Handoff | Built (12 Nov). **13 Nov:** DDL `2026-11-12-email-template-attach-jd.sql` run on staging (column in; `{{jd_link}}` on 6 templates; Evalground #60 created); `jdEveryEmail` integration 12/12 with the switch-off test run, `attach_jd` restored to NULL. Browser check of the switch still open |
 | F4 | U03b Skipped rounds (no gaps); panel template refresh | [U03b](uat-fixes/U03b-skipped-rounds-and-panel-templates.md) | ~3 | U03, U07 Handoffs; run after F3 | Built (12 Nov; unit 26/26 + 4/4). **Tested 13 Nov:** full unit suite 1223/1223; `panelPack` integration on staging 12/12; `--apply` on staging replaced #23 and #27 (re-run: "already the new default"); Tech 2 schedule and reschedule previews for pipeline 2903 have no "Candidate email:" line, no raw token, no CTC. Production run is in R16 |
 | F4b | U02c About AAPNA in the Shortlist template, on every shortlist (owner, 13 Nov; reworked 13 Nov) | [U02c](uat-fixes/U02c-about-aapna-jd-tab.md) | ~1–2 | U02, U02b Handoffs; before the R16 staging deploy | Built |
-| F4c | U04b Keyword search: real ×N mention counts, most mentions first (owner, 13 Nov) | [U04b](uat-fixes/U04b-keyword-ranking-mentions.md) | ~3–4 | U04 Handoff; before the R16 staging deploy | Not started |
+| F4c | U04b Keyword search: real ×N mention counts, most mentions first (owner, 13 Nov) | [U04b](uat-fixes/U04b-keyword-ranking-mentions.md) | ~3–4 | U04 Handoff; before the R16 staging deploy | Built 13 Nov (`docs/changelog/CHANGES-2026-11-13-U04b-keyword-ranking.md`); live 16 Nov (R16) |
 | F4d | U10c Responded per open position: the role view gets the same Responded filter (owner, 13 Nov) | [U10c](uat-fixes/U10c-responded-per-position.md) | ~2 | U10b Handoff; before the R16 staging deploy | Built and tested 13 Nov (unit 34/34, build, Playwright 9/9 mocked). Full unit suite and `completedForms` integration left to the user |
-| F5 | R16 One release: staging 13 Nov, production 16 Nov | [R16](uat-fixes/R16-release-16-nov.md) | ~8 | F1–F4, all U Handoffs | Not started |
+| F5 | R16 One release: staging 13 Nov, production 16 Nov | [R16](uat-fixes/R16-release-16-nov.md) | ~8 | F1–F4, all U Handoffs | Done: live in production 16 Nov (Handoff filled 20 Nov) |
 | F6 | Walkthrough page, pass B (re-capture U02b, U06b, U10b screens) | `uat-walkthrough/` scripts | ~2 | F1–F3 | Not started |
-| F7 | U03c Panel invite: full feedback as bullets, AAPNA report, concerns highlighted (Chhaya, 18 Nov) | [changelog](../changelog/CHANGES-2026-11-18-U03c-panel-feedback-bullets.md) | ~6 | U03, U03b, U07 | Built 18 Nov (unit 19/19 + 18/18 + 130/130; full unit suite 1110/1110; real staging journeys rendered, nothing sent). Open: one real send to our own address for Outlook / OWA; Zeko red flags need the Zeko report fetched for panel packs (decision) |
-| F8 | U03d Dossier download in the AAPNA look: restyle only, every section and record kept (owner, 18 Nov) | [changelog](../changelog/CHANGES-2026-11-18-U03d-dossier-download-aapna.md) | ~2 | U03c | Built 19 Nov (candidateDossier 131/131, full unit suite 1111/1111; staging journey 768: same visible text before and after; panel output byte-identical). Open: open a real download from the drawer |
+| F7 | U03c Panel invite: full feedback as bullets, AAPNA report, concerns highlighted (Chhaya, 18 Nov) | [changelog](../changelog/CHANGES-2026-11-18-U03c-panel-feedback-bullets.md) | ~6 | U03, U03b, U07 | Built 18 Nov (unit 19/19 + 18/18 + 130/130; full unit suite 1110/1110; real staging journeys rendered, nothing sent). Open: one real send to our own address for Outlook / OWA; Zeko red flags need the Zeko report fetched for panel packs (decision). **20 Nov:** committed 19 Nov (`ec7082c`), in production; the open items are Phase 4 v3 Quick fixes |
+| F8 | U03d Dossier download in the AAPNA look: restyle only, every section and record kept (owner, 18 Nov) | [changelog](../changelog/CHANGES-2026-11-18-U03d-dossier-download-aapna.md) | ~2 | U03c | Built 19 Nov (candidateDossier 131/131, full unit suite 1111/1111; staging journey 768: same visible text before and after; panel output byte-identical). Open: open a real download from the drawer. **20 Nov:** committed 19 Nov (`ec7082c`), in production; the open check is a Phase 4 v3 Quick fix |
 
 **Order:**
 - F1 and F2 can run in parallel.
@@ -112,6 +117,8 @@ The owner approved these leftover gaps from the Handoffs on 13 Nov. They start *
 | A6 | `docs/phase3/MRF/PW-Task/hold-fixture.mjs`: remove the hard-coded `E:/…` import path | test fixture | trivial |
 
 **Order:** A1 with A2 (both are panel-pack code), then A3, A4, A5 and A6. The walkthrough page shows A1 under U03 and A3 under U07 as "After 16 Nov".
+
+**20 Nov:** A1–A6 have not started. They move into Phase 4 v3 Quick fixes (Week 5–6, [PLAN-Phase4-v3.md](PLAN-Phase4-v3.md) §4), after the archive migration.
 
 ## Out of scope
 - Updating an MRF's JD from the MRF pages (next phase).

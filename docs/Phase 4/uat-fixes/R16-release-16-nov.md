@@ -97,4 +97,21 @@ Follow `docs/deployment/PHASE3-PRODUCTION-DEPLOYMENT.md`.
 9. **The sheet:** back it up, then set the U01–U11 rows in "Phase 3 UAT Fixes - Nov" to their final status.
 
 ## Handoff
-_(fill in at the end of the chat: what went live, the "anyone" link result on staging and production, any slip)_
+_Filled in on 20 Nov 2026 from Harish's confirmation; the release chat itself left no record._
+
+- **What went live:** all of U01–U11, plus U02b, U02c, U03b, U04b, U06b, U10b and U10c, in production on 16 Nov 2026 (one release). Harish confirmed on 20 Nov that all Phase 3 UAT feedback is complete and in production.
+- **After 16 Nov:** these were committed on 18–19 Nov (`02247c7`, `ec7082c`) and are in production (confirmed 20 Nov):
+  - U03c and U03d;
+  - the MRF submission link fix;
+  - the Internship option;
+  - the profile-form fix PF-0.
+- **Step 9 (the sheet):** done on 20 Nov. "Phase 3 UAT Fixes - Nov" shows U01–U11 and the follow-ups as Completed, with the workbook backed up first.
+- **Not recorded at the time:**
+  - the "anyone" link results on staging and production (step 7);
+  - the exact flag values set (step 6);
+  - which L08–L16 leftovers were closed (step 8);
+  - any slip.
+- **Still open, now in Phase 4:** these are carry-overs in [PLAN-Phase4-v3.md](../PLAN-Phase4-v3.md) §4 (Week 5–6):
+  - the follow-ups A1–A6;
+  - the U03c Outlook / OWA send and the Zeko red-flags decision;
+  - the production run of `relink-orphan-mrfs.mjs`.

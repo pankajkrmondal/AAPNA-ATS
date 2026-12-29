@@ -392,6 +392,9 @@ describe('SCHED-08 / 09 / 10 — occurrence verdicts', () => {
 
 // ── SCHED-12 / 13 / 14 / 15 / 16 / 17 — scorecards ────────────────────
 
+/** The three skills every technical / CEO scorecard must carry. */
+const SKILLS = [{ label: 'SQL', rating: 4 }, { label: 'UiPath', rating: 5 }, { label: 'APIs', rating: 4.5 }];
+
 /** Books a CEO round, marks it held, and returns its first scorecard token. */
 async function heldInterviewWithCard(name) {
   const journey = await makeJourney(name);
@@ -414,10 +417,10 @@ describe('SCHED-12 / 13 — submit and double-submit', () => {
 
     const result = await submitScorecardByToken(card.token, {
       communication: 4, attitude: 5, final_rating: 4.5, recommendation: 'approve',
-      comments: 'Automated test submission',
+      comments: 'Automated test submission', skills: SKILLS,
     });
     assert.equal(result.status, SCORECARD_STATUS.SUBMITTED);
-    // mean of 4, 5, 4.5
+    // mean of 4, 5, 4.5 (the three fixed ratings) and 4, 5, 4.5 (the skills)
     assert.equal(Number(result.avg_score), 4.5);
     assert.equal(result.recommendation, 'approve');
   });
@@ -426,8 +429,8 @@ describe('SCHED-12 / 13 — submit and double-submit', () => {
     const { card } = await heldInterviewWithCard('SCHED13');
 
     const [a, b] = await Promise.allSettled([
-      submitScorecardByToken(card.token, { communication: 4, attitude: 4, final_rating: 4 }),
-      submitScorecardByToken(card.token, { communication: 2, attitude: 2, final_rating: 2 }),
+      submitScorecardByToken(card.token, { communication: 4, attitude: 4, final_rating: 4, skills: SKILLS }),
+      submitScorecardByToken(card.token, { communication: 2, attitude: 2, final_rating: 2, skills: SKILLS }),
     ]);
 
     const ok = [a, b].filter((r) => r.status === 'fulfilled');
@@ -503,7 +506,7 @@ describe('SCHED-14 / 15 / 16 — expiry, no-show gate, rating range', () => {
 
     // Documented behaviour, recorded rather than asserted as "correct":
     // normalizeRating ROUNDS to the nearest 0.5 instead of rejecting. 2.3 -> 2.5.
-    const ok = await submitScorecardByToken(card.token, { communication: 2.3 });
+    const ok = await submitScorecardByToken(card.token, { communication: 2.3, skills: SKILLS });
     assert.equal(Number(ok.communication), 2.5, '2.3 is rounded to 2.5, NOT rejected — see results doc');
   });
 
@@ -512,10 +515,36 @@ describe('SCHED-14 / 15 / 16 — expiry, no-show gate, rating range', () => {
     const long = 'x'.repeat(400);
 
     const result = await submitScorecardByToken(card.token, {
-      hr_notice_period: long, hr_timings: long, communication: 3,
+      hr_notice_period: long, hr_timings: long, communication: 3, skills: SKILLS,
     });
     assert.equal(result.hr_notice_period.length, 100, 'capped at HR_FIELD_MAX (100)');
     assert.equal(result.hr_timings.length, 255, 'capped at HR_FIELD_MAX (255)');
+  });
+});
+
+describe('Skills 1-3 required, 4-5 optional', () => {
+  const five = [...SKILLS, { label: 'Git', rating: 3 }, { label: 'Docker', rating: 2.5 }];
+
+  test('2 or 6 skills are refused without using up the link; 5 are saved in order', async () => {
+    const { card } = await heldInterviewWithCard('SKILLS5');
+    for (const skills of [SKILLS.slice(0, 2), [...five, { label: 'Extra', rating: 1 }]]) {
+      await assert.rejects(
+        () => submitScorecardByToken(card.token, { final_rating: 4, skills }),
+        (err) => { assert.equal(err.statusCode, 400); return true; }
+      );
+    }
+    const still = await prisma.rpa_interview_scorecard.findUnique({ where: { id: card.id } });
+    assert.equal(still.status, SCORECARD_STATUS.PENDING);
+
+    const result = await submitScorecardByToken(card.token, { final_rating: 4, skills: five });
+    assert.deepEqual(result.rpa_interview_scorecard_skill.map((s) => s.skill_label), five.map((s) => s.label));
+  });
+
+  test('an HR card needs no skills', async () => {
+    const { card } = await heldInterviewWithCard('SKILLSHR');
+    await prisma.rpa_interview_scorecard.update({ where: { id: card.id }, data: { card_type: 'hr' } });
+    const result = await submitScorecardByToken(card.token, { final_rating: 4 });
+    assert.equal(result.status, SCORECARD_STATUS.SUBMITTED);
   });
 });
 
@@ -526,7 +555,7 @@ describe('SCHED-18 — consolidated feedback report', () => {
     const { journey, card } = await heldInterviewWithCard('SCHED18');
     await submitScorecardByToken(card.token, {
       communication: 4, attitude: 4, final_rating: 4, recommendation: 'approve',
-      skills: [{ label: 'SQL', rating: 2 }, { label: 'UiPath', rating: 5 }],
+      skills: [{ label: 'SQL', rating: 2 }, { label: 'UiPath', rating: 5 }, { label: 'APIs', rating: 4 }],
     });
 
     const report = await getCandidateScorecardReport(journey.id);

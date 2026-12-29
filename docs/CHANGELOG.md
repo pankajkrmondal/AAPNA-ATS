@@ -5,6 +5,17 @@ Feature-level detail lives in [docs/reference/screening.md](./reference/screenin
 
 ---
 
+## 2026-12-28: Scorecard asks for Skills 1–3 again (4–5 optional)
+**Why:** the interviewer scorecard had a single skill row and no way to add more. The old Interview Evaluation Format had Skills 1–3, plus 4 and 5 "if any".
+
+- **`InterviewScorecard.jsx`:** Skills 1–3 always show and need a name and a rating; "Add skill" adds 4 and 5. Links already emailed show three rows too. The HR card still has no skills.
+- **`interviewScorecard.service.js`, new `utils/scorecardSkills.js`:** the server applies the same rule (400, and the link stays usable). A rating without a skill name is refused; it used to be dropped silently.
+- **Average score:** same formula, but three or more skills now count towards it, so new averages are not strictly comparable with older one-skill cards.
+- **Not changed:** a scorecard still cannot be edited after it is submitted.
+- **No DDL, no new env var.** Deploy backend and frontend together.
+
+---
+
 ## 2026-10-29: Zeko bearer token without n8n
 **Why:** with the n8n workflow "Zeko — FULLY AUTO Sync (API Key Auth)" switched off, Zeko scheduling and cancelling broke within an hour ("No active authentication token found for Zeko APIs."). The ATS only read `rpa_zeko_auth_token`; only n8n refreshed it.
 
